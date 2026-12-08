@@ -123,8 +123,7 @@ dependencies = [
 [[package]]
 name = "actix-web"
 version = "4.19.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "acd6966acfcc7b66b37bdeea7d11665d5accac89333767e1784d2cecd33984e7"
+source = "git+https://github.com/SatoshiAndKin/actix-web.git?rev=e10304a3cd1c0f1e92f53681d56b317bcbfccb0f#e10304a3cd1c0f1e92f53681d56b317bcbfccb0f"
 dependencies = [
  "actix-codec",
  "actix-http",
@@ -152,10 +151,10 @@ dependencies = [
  "pin-project-lite",
  "regex-lite",
  "serde",
- "serde_json",
  "serde_urlencoded",
  "smallvec",
  "socket2 0.6.5",
+ "sonic-rs",
  "time",
  "tokio",
  "tracing",
