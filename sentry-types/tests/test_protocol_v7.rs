@@ -718,7 +718,7 @@ fn test_extra() {
             let mut m = v7::Map::new();
             m.insert(
                 "component_state".into(),
-                serde_json::json!({
+                sonic_rs::json!({
                     "dirty": true,
                     "revision": 17
                 }),
@@ -1565,7 +1565,7 @@ fn test_orientation() {
 
 mod test_logs {
     use sentry_types::protocol::v7::LogAttribute;
-    use serde_json::{json, Value};
+    use sonic_rs::{json, Value};
 
     #[test]
     fn test_log_attribute_serialization() {
@@ -1576,7 +1576,10 @@ mod test_logs {
             ("lol".into(), r#"{"value":"lol","type":"string"}"#),
             (false.into(), r#"{"value":false,"type":"boolean"}"#),
             // Special cases
-            (Value::Null.into(), r#"{"value":"null","type":"string"}"#),
+            (
+                Value::default().into(),
+                r#"{"value":"null","type":"string"}"#,
+            ),
             (
                 (u64::MAX - 1).into(),
                 r#"{"value":"18446744073709551614","type":"string"}"#,
@@ -1592,7 +1595,7 @@ mod test_logs {
             ),
         ];
         for (attribute, expected) in attributes {
-            let actual = serde_json::to_string(&attribute).unwrap();
+            let actual = sonic_rs::to_string(&attribute).unwrap();
             assert_eq!(expected, actual);
         }
     }
@@ -1601,8 +1604,8 @@ mod test_logs {
     fn test_log_attribute_roundtrip() {
         let attributes: Vec<LogAttribute> = vec![42.into(), 3.1.into(), "lol".into(), false.into()];
         for expected in attributes {
-            let serialized = serde_json::to_string(&expected).unwrap();
-            let actual: LogAttribute = serde_json::from_str(&serialized).unwrap();
+            let serialized = sonic_rs::to_string(&expected).unwrap();
+            let actual: LogAttribute = sonic_rs::from_str(&serialized).unwrap();
             assert_eq!(expected, actual);
         }
     }

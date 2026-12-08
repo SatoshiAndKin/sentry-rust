@@ -1,3 +1,4 @@
+use sentry_core::protocol::value::{JsonType, JsonValueTrait as _};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -66,14 +67,14 @@ fn record_fields<'a, K: AsRef<str> + Into<Cow<'a, str>>>(
             let mut span = span.data();
             for (key, value) in data {
                 if let Some(stripped_key) = key.as_ref().strip_prefix(TAGS_PREFIX) {
-                    match value {
-                        Value::Bool(value) => {
+                    match value.get_type() {
+                        JsonType::Boolean | JsonType::Number => {
                             span.set_tag(stripped_key.to_owned(), value.to_string())
                         }
-                        Value::Number(value) => {
-                            span.set_tag(stripped_key.to_owned(), value.to_string())
-                        }
-                        Value::String(value) => span.set_tag(stripped_key.to_owned(), value),
+                        JsonType::String => span.set_tag(
+                            stripped_key.to_owned(),
+                            value.as_str().expect("string value").to_owned(),
+                        ),
                         _ => span.set_data(key.into().into_owned(), value),
                     }
                 } else {
@@ -85,14 +86,14 @@ fn record_fields<'a, K: AsRef<str> + Into<Cow<'a, str>>>(
             let mut transaction = transaction.data();
             for (key, value) in data {
                 if let Some(stripped_key) = key.as_ref().strip_prefix(TAGS_PREFIX) {
-                    match value {
-                        Value::Bool(value) => {
+                    match value.get_type() {
+                        JsonType::Boolean | JsonType::Number => {
                             transaction.set_tag(stripped_key.into(), value.to_string())
                         }
-                        Value::Number(value) => {
-                            transaction.set_tag(stripped_key.into(), value.to_string())
-                        }
-                        Value::String(value) => transaction.set_tag(stripped_key.into(), value),
+                        JsonType::String => transaction.set_tag(
+                            stripped_key.into(),
+                            value.as_str().expect("string value").to_owned(),
+                        ),
                         _ => transaction.set_data(key.into(), value),
                     }
                 } else {
@@ -235,18 +236,12 @@ where
         let sentry_name = data
             .json_values
             .remove(SENTRY_NAME_FIELD)
-            .and_then(|v| match v {
-                Value::String(s) => Some(s),
-                _ => None,
-            });
+            .and_then(|value| value.as_str().map(str::to_owned));
 
         let sentry_op = data
             .json_values
             .remove(SENTRY_OP_FIELD)
-            .and_then(|v| match v {
-                Value::String(s) => Some(s),
-                _ => None,
-            });
+            .and_then(|value| value.as_str().map(str::to_owned));
 
         // `sentry.trace` cannot be applied retroactively
         data.json_values.remove(SENTRY_TRACE_FIELD);
@@ -294,20 +289,15 @@ fn extract_span_data(
         visitor.json_values
     });
 
-    let name = json_values.remove(SENTRY_NAME_FIELD).and_then(|v| match v {
-        Value::String(s) => Some(s),
-        _ => None,
-    });
-    let op = json_values.remove(SENTRY_OP_FIELD).and_then(|v| match v {
-        Value::String(s) => Some(s),
-        _ => None,
-    });
+    let name = json_values
+        .remove(SENTRY_NAME_FIELD)
+        .and_then(|value| value.as_str().map(str::to_owned));
+    let op = json_values
+        .remove(SENTRY_OP_FIELD)
+        .and_then(|value| value.as_str().map(str::to_owned));
     let sentry_trace = json_values
         .remove(SENTRY_TRACE_FIELD)
-        .and_then(|v| match v {
-            Value::String(s) => Some(s),
-            _ => None,
-        });
+        .and_then(|value| value.as_str().map(str::to_owned));
 
     (json_values, name, op, sentry_trace)
 }
@@ -344,7 +334,7 @@ impl Visit for SpanFieldVisitor<'_> {
         self.record(field, value);
     }
     fn record_f64(&mut self, field: &Field, value: f64) {
-        self.record(field, value);
+        self.record(field, Value::new_f64(value).unwrap_or_default());
     }
     fn record_str(&mut self, field: &Field, value: &str) {
         self.record(field, value);

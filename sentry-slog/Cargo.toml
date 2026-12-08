@@ -18,7 +18,6 @@ workspace = true
 [dependencies]
 sentry-core = { workspace = true }
 slog = { workspace = true, features = ["nested-values"] }
-serde_json = { workspace = true }
 
 [dev-dependencies]
 sentry = { workspace = true, features = ["test"] }

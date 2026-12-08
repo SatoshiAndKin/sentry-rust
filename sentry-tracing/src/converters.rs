@@ -1,3 +1,4 @@
+use sentry_core::protocol::value::{JsonType, JsonValueTrait as _};
 use std::collections::BTreeMap;
 use std::error::Error;
 
@@ -66,10 +67,7 @@ fn extract_event_data(
         // When #[instrument(err)] is used the event does not have a message attached to it.
         // the error message is attached to the field "error".
         .or_else(|| visitor.json_values.remove("error"))
-        .and_then(|v| match v {
-            Value::String(s) => Some(s),
-            _ => None,
-        });
+        .and_then(|value| value.as_str().map(str::to_owned));
 
     (message, visitor)
 }
@@ -169,7 +167,7 @@ impl Visit for FieldVisitor {
     }
 
     fn record_f64(&mut self, field: &Field, value: f64) {
-        self.record(field, value);
+        self.record(field, Value::new_f64(value).unwrap_or_default());
     }
 
     fn record_str(&mut self, field: &Field, value: &str) {
@@ -179,12 +177,16 @@ impl Visit for FieldVisitor {
     fn record_error(&mut self, field: &Field, value: &(dyn Error + 'static)) {
         let event = event_from_error(value);
         if self.store_errors_in_values {
-            let error_chain = event
+            let error_chain: Value = event
                 .exception
                 .iter()
                 .rev()
-                .filter_map(|x| x.value.as_ref().map(|v| format!("{}: {}", x.ty, *v)))
-                .collect::<Vec<String>>();
+                .filter_map(|x| {
+                    x.value
+                        .as_ref()
+                        .map(|v| Value::from(format!("{}: {}", x.ty, *v).as_str()))
+                })
+                .collect();
             self.record(field, error_chain);
         } else {
             for exception in event.exception {
@@ -194,7 +196,7 @@ impl Visit for FieldVisitor {
     }
 
     fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
-        self.record(field, format!("{value:?}"));
+        self.record(field, format!("{value:?}").as_str());
     }
 }
 
@@ -245,14 +247,11 @@ fn extract_and_remove_tags(fields: &mut BTreeMap<String, Value>) -> BTreeMap<Str
         let Some(key) = key.strip_prefix(TAGS_PREFIX) else {
             return true;
         };
-        let string = match value {
-            Value::Bool(b) => b.to_string(),
-            Value::Number(n) => n.to_string(),
-            Value::String(s) => std::mem::take(s),
-            // remove null entries since empty tags are not allowed
-            Value::Null => return false,
-            // keep entries that cannot be represented as simple string
-            Value::Array(_) | Value::Object(_) => return true,
+        let string = match value.get_type() {
+            JsonType::Boolean | JsonType::Number => value.to_string(),
+            JsonType::String => value.as_str().expect("string value").to_owned(),
+            JsonType::Null => return false,
+            JsonType::Array | JsonType::Object => return true,
         };
 
         tags.insert(key.to_owned(), string);

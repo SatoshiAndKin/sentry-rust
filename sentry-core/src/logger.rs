@@ -23,13 +23,13 @@ macro_rules! logger_log {
 
         attributes.insert(
             "sentry.message.template".to_owned(),
-            $crate::protocol::LogAttribute($crate::protocol::Value::from($fmt))
+            $crate::protocol::LogAttribute::from($fmt)
         );
         let mut i = 0usize;
         $(
             attributes.insert(
                 format!("sentry.message.parameter.{}", i),
-                $crate::protocol::LogAttribute($crate::protocol::Value::from($arg))
+                $crate::protocol::LogAttribute::from($arg)
             );
             i = i.checked_add(1).expect("number of parametrs should not overflow usize");
         )*
@@ -70,13 +70,13 @@ macro_rules! logger_log {
     (@internal $attrs:ident, $level:expr, $fmt:literal, $($arg:expr),+) => {{
         $attrs.insert(
             "sentry.message.template".to_owned(),
-            $crate::protocol::LogAttribute($crate::protocol::Value::from($fmt))
+            $crate::protocol::LogAttribute::from($fmt)
         );
         let mut i = 0;
         $(
             $attrs.insert(
                 format!("sentry.message.parameter.{}", i),
-                $crate::protocol::LogAttribute($crate::protocol::Value::from($arg))
+                $crate::protocol::LogAttribute::from($arg)
             );
             i += 1;
         )*
@@ -98,7 +98,7 @@ macro_rules! logger_log {
     (@internal $attrs:ident, $level:expr, $($key:ident).+ = $value:expr, $($rest:tt)+) => {{
         $attrs.insert(
             stringify!($($key).+).to_owned(),
-            $crate::protocol::LogAttribute($crate::protocol::Value::from($value))
+            $crate::protocol::LogAttribute::from($value)
         );
         $crate::logger_log!(@internal $attrs, $level, $($rest)+)
     }};

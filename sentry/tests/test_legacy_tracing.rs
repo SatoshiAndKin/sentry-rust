@@ -2,6 +2,7 @@
 #![expect(deprecated, reason = "legacy layer compatibility tests")]
 #![cfg(feature = "test")]
 
+use sentry::protocol::value::JsonValueTrait as _;
 use sentry::protocol::{Context, Request, Value};
 #[cfg(feature = "logs")]
 use sentry_tracing::LogLayer;
@@ -54,16 +55,16 @@ fn test_legacy_tracing() {
     );
     match event.contexts.get("Rust Tracing Fields").unwrap() {
         Context::Other(tags) => {
-            let value = Value::String("tagvalue".to_string());
+            let value = Value::from("tagvalue");
             assert_eq!(*tags.get("tagname").unwrap(), value);
         }
         _ => panic!("Wrong context type"),
     }
     match event.contexts.get("Rust Tracing Location").unwrap() {
         Context::Other(tags) => {
-            assert!(matches!(tags.get("module_path").unwrap(), Value::String(_)));
-            assert!(matches!(tags.get("file").unwrap(), Value::String(_)));
-            assert!(matches!(tags.get("line").unwrap(), Value::Number(_)));
+            assert!(tags.get("module_path").unwrap().is_str());
+            assert!(tags.get("file").unwrap().is_str());
+            assert!(tags.get("line").unwrap().is_number());
         }
         _ => panic!("Wrong context type"),
     }
@@ -94,16 +95,16 @@ fn test_legacy_tracing() {
     );
     match event.contexts.get("Rust Tracing Fields").unwrap() {
         Context::Other(tags) => {
-            let value = Value::String("tagvalue".to_string());
+            let value = Value::from("tagvalue");
             assert_eq!(*tags.get("tagname").unwrap(), value);
         }
         _ => panic!("Wrong context type"),
     }
     match event.contexts.get("Rust Tracing Location").unwrap() {
         Context::Other(tags) => {
-            assert!(matches!(tags.get("module_path").unwrap(), Value::String(_)));
-            assert!(matches!(tags.get("file").unwrap(), Value::String(_)));
-            assert!(matches!(tags.get("line").unwrap(), Value::Number(_)));
+            assert!(tags.get("module_path").unwrap().is_str());
+            assert!(tags.get("file").unwrap().is_str());
+            assert!(tags.get("line").unwrap().is_number());
         }
         _ => panic!("Wrong context type"),
     }
