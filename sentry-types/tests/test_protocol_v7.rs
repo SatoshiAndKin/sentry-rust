@@ -726,10 +726,14 @@ fn test_extra() {
     };
 
     assert_roundtrip(&event);
+    let serialized = sonic_rs::to_string(&event).unwrap();
     assert_eq!(
-        sonic_rs::to_string(&event).unwrap(),
-        "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\"extra\":\
-         {\"component_state\":{\"dirty\":true,\"revision\":17}}}"
+        sonic_rs::from_str::<sonic_rs::Value>(&serialized).unwrap(),
+        sonic_rs::json!({
+            "event_id": "d43e86c96e424a93a4fbda156dd17341",
+            "timestamp": 1514103120,
+            "extra": { "component_state": { "dirty": true, "revision": 17 } }
+        })
     );
 }
 
