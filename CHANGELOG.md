@@ -4,7 +4,7 @@
 
 ### Fixes
 
-- Restore vector log attributes in the Sonic SDK and check envelope header offsets.
+- Restore vector log attributes in the Sonic SDK and check envelope header offsets. ([#11](https://github.com/SatoshiAndKin/sentry-rust/pull/11))
 
 ## 0.49.6
 
