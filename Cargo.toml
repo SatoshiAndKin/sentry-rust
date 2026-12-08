@@ -106,3 +106,7 @@ uname = "0.1.1"
 ureq = { version = "3.0.11", default-features = false }
 url = "2.2.2"
 uuid = "1.0.0"
+
+[patch.crates-io]
+# Keep the Actix integration on a shared Actix type source with Sonic JSON.
+actix-web = { git = "https://github.com/SatoshiAndKin/actix-web.git", rev = "e10304a3cd1c0f1e92f53681d56b317bcbfccb0f" }
