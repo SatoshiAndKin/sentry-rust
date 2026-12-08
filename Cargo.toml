@@ -109,4 +109,4 @@ uuid = "1.0.0"
 
 [patch.crates-io]
 # Keep the Actix integration on a shared Actix type source with Sonic JSON.
-actix-web = { git = "https://github.com/SatoshiAndKin/actix-web.git", rev = "e10304a3cd1c0f1e92f53681d56b317bcbfccb0f" }
+actix-web = { git = "https://github.com/SatoshiAndKin/actix-web.git", rev = "2d4c5cbdfa871b5f35d502f28c1df52298eff6e1" }
