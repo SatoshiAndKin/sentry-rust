@@ -53,11 +53,11 @@ impl log::kv::VisitSource<'_> for AttributeVisitor {
         } else if let Some(value) = value.to_u64() {
             self.record(key, value);
         } else if let Some(value) = value.to_f64() {
-            self.record(key, value);
+            self.record(key, Value::new_f64(value).unwrap_or_default());
         } else if let Some(value) = value.to_bool() {
             self.record(key, value);
         } else {
-            self.record(key, format!("{value:?}"));
+            self.record(key, format!("{value:?}").as_str());
         };
 
         Ok(())

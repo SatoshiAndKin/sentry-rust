@@ -211,10 +211,10 @@ pub mod ts_rfc3339_opt {
 ///     port: Some(8080),
 ///     enabled: Some(true),
 /// };
-/// let json = serde_json::to_string(&config).unwrap();
+/// let json = sonic_rs::to_string(&config).unwrap();
 /// assert_eq!(json, r#"{"host":"localhost","port":"8080","enabled":"true"}"#);
 ///
-/// let deserialized: Config = serde_json::from_str(&json).unwrap();
+/// let deserialized: Config = sonic_rs::from_str(&json).unwrap();
 /// assert_eq!(deserialized, config);
 /// ```
 pub(crate) mod display_from_str_opt {

@@ -264,9 +264,9 @@ mod test {
     #[test]
     fn test_dsn_serialize_deserialize() {
         let dsn = Dsn::from_str("https://username:@domain/42").unwrap();
-        let serialized = serde_json::to_string(&dsn).unwrap();
+        let serialized = sonic_rs::to_string(&dsn).unwrap();
         assert_eq!(serialized, "\"https://username:@domain/42\"");
-        let deserialized: Dsn = serde_json::from_str(&serialized).unwrap();
+        let deserialized: Dsn = sonic_rs::from_str(&serialized).unwrap();
         assert_eq!(deserialized.to_string(), "https://username:@domain/42");
     }
 

@@ -1,4 +1,4 @@
-use sentry_core::protocol::{value::Number, SpanId, SpanStatus, TraceId, Value};
+use sentry_core::protocol::{SpanId, SpanStatus, TraceId, Value};
 
 pub(crate) fn convert_span_id(span_id: &opentelemetry::SpanId) -> SpanId {
     span_id.to_bytes().into()
@@ -18,39 +18,26 @@ pub(crate) fn convert_span_status(status: &opentelemetry::trace::Status) -> Span
 }
 
 pub(crate) fn convert_span_kind(kind: opentelemetry::trace::SpanKind) -> Value {
-    format!("{kind:?}").to_lowercase().into()
+    Value::from(format!("{kind:?}").to_lowercase().as_str())
 }
 
 pub(crate) fn convert_value(value: opentelemetry::Value) -> Value {
     match value {
-        opentelemetry::Value::Bool(x) => Value::Bool(x),
-        opentelemetry::Value::I64(x) => Value::Number(x.into()),
-        opentelemetry::Value::F64(x) => Number::from_f64(x)
-            .map(Value::Number)
-            .unwrap_or(Value::Null),
-        opentelemetry::Value::String(x) => Value::String(x.into()),
-        opentelemetry::Value::Array(arr) => match arr {
-            opentelemetry::Array::Bool(items) => {
-                Value::Array(items.iter().map(|x| Value::Bool(*x)).collect())
+        opentelemetry::Value::Bool(value) => Value::from(value),
+        opentelemetry::Value::I64(value) => Value::from(value),
+        opentelemetry::Value::F64(value) => Value::new_f64(value).unwrap_or_default(),
+        opentelemetry::Value::String(value) => Value::from(value.as_str()),
+        opentelemetry::Value::Array(array) => match array {
+            opentelemetry::Array::Bool(items) => items.into_iter().collect(),
+            opentelemetry::Array::I64(items) => items.into_iter().collect(),
+            opentelemetry::Array::F64(items) => {
+                items.into_iter().filter_map(Value::new_f64).collect()
             }
-            opentelemetry::Array::I64(items) => Value::Array(
-                items
-                    .iter()
-                    .map(|x| Value::Number(Number::from(*x)))
-                    .collect(),
-            ),
-            opentelemetry::Array::F64(items) => Value::Array(
-                items
-                    .iter()
-                    .filter_map(|x| Number::from_f64(*x))
-                    .map(Value::Number)
-                    .collect(),
-            ),
             opentelemetry::Array::String(items) => {
-                Value::Array(items.iter().map(|x| x.as_str().into()).collect())
+                items.iter().map(|value| value.as_str()).collect()
             }
-            _ => Value::Null, // non-exhaustive
+            _ => Value::default(),
         },
-        _ => Value::Null, // non-exhaustive
+        _ => Value::default(),
     }
 }

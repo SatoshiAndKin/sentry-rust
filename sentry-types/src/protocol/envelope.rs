@@ -33,13 +33,13 @@ pub enum EnvelopeError {
     MissingNewline,
     /// Invalid envelope header
     #[error("invalid envelope header")]
-    InvalidHeader(#[source] serde_json::Error),
+    InvalidHeader(#[source] sonic_rs::Error),
     /// Invalid item header
     #[error("invalid item header")]
-    InvalidItemHeader(#[source] serde_json::Error),
+    InvalidItemHeader(#[source] sonic_rs::Error),
     /// Invalid item payload
     #[error("invalid item payload")]
-    InvalidItemPayload(#[source] serde_json::Error),
+    InvalidItemPayload(#[source] sonic_rs::Error),
 }
 
 /// The supported [Sentry Envelope Headers](https://develop.sentry.dev/sdk/data-model/envelopes/#headers).
@@ -592,7 +592,10 @@ impl Envelope {
         };
 
         // write the headers:
-        serde_json::to_writer(&mut writer, &self.headers)?;
+        sonic_rs::to_writer(
+            sonic_rs::writer::BufferedWriter::new(&mut writer),
+            &self.headers,
+        )?;
         writeln!(writer)?;
 
         let mut item_buf = Vec::new();
@@ -600,15 +603,15 @@ impl Envelope {
         for item in items {
             // we write them to a temporary buffer first, since we need their length
             match item {
-                EnvelopeItem::Event(event) => serde_json::to_writer(&mut item_buf, event)?,
+                EnvelopeItem::Event(event) => sonic_rs::to_writer(&mut item_buf, event)?,
                 EnvelopeItem::SessionUpdate(session) => {
-                    serde_json::to_writer(&mut item_buf, session)?
+                    sonic_rs::to_writer(&mut item_buf, session)?
                 }
                 EnvelopeItem::SessionAggregates(aggregates) => {
-                    serde_json::to_writer(&mut item_buf, aggregates)?
+                    sonic_rs::to_writer(&mut item_buf, aggregates)?
                 }
                 EnvelopeItem::Transaction(transaction) => {
-                    serde_json::to_writer(&mut item_buf, transaction)?
+                    sonic_rs::to_writer(&mut item_buf, transaction)?
                 }
                 EnvelopeItem::Attachment(attachment) => {
                     attachment.to_writer(&mut writer)?;
@@ -616,21 +619,21 @@ impl Envelope {
                     continue;
                 }
                 EnvelopeItem::MonitorCheckIn(check_in) => {
-                    serde_json::to_writer(&mut item_buf, check_in)?
+                    sonic_rs::to_writer(&mut item_buf, check_in)?
                 }
                 EnvelopeItem::ClientReport(client_report) => {
-                    serde_json::to_writer(&mut item_buf, client_report)?
+                    sonic_rs::to_writer(&mut item_buf, client_report)?
                 }
                 EnvelopeItem::ItemContainer(container) => match container {
                     ItemContainer::Logs(logs) => {
                         let wrapper = ItemsSerdeWrapper { items: logs.into() };
-                        serde_json::to_writer(&mut item_buf, &wrapper)?
+                        sonic_rs::to_writer(&mut item_buf, &wrapper)?
                     }
                     ItemContainer::Metrics(metrics) => {
                         let wrapper = ItemsSerdeWrapper {
                             items: metrics.into(),
                         };
-                        serde_json::to_writer(&mut item_buf, &wrapper)?
+                        sonic_rs::to_writer(&mut item_buf, &wrapper)?
                     }
                 },
                 EnvelopeItem::Raw => {
@@ -640,7 +643,7 @@ impl Envelope {
             let item_type = item
                 .item_type()
                 .expect("raw envelope items are skipped during serialization");
-            let item_type = serde_json::to_string(&item_type)?;
+            let item_type = sonic_rs::to_string(&item_type)?;
 
             if let EnvelopeItem::ItemContainer(container) = item {
                 writeln!(
@@ -713,7 +716,7 @@ impl Envelope {
             .ok_or(EnvelopeError::MissingHeader)?;
 
         let headers: EnvelopeHeaders =
-            serde_json::from_slice(first_line).map_err(EnvelopeError::InvalidHeader)?;
+            sonic_rs::from_slice(first_line).map_err(EnvelopeError::InvalidHeader)?;
 
         let offset = first_line.len();
         Self::require_termination(slice, offset)?;
@@ -755,16 +758,20 @@ impl Envelope {
     /// present, or one byte past the end of `slice` if the payload ends at the end of `slice`.
     /// The offset therefore satisfies `1 <= offset <= slice.len() + 1`.
     fn parse_item(slice: &[u8]) -> Result<(EnvelopeItem, usize), EnvelopeError> {
-        let mut stream = serde_json::Deserializer::from_slice(slice).into_iter();
+        let raw = sonic_rs::Deserializer::from_slice(slice)
+            .into_stream::<sonic_rs::LazyValue<'_>>()
+            .next()
+            .ok_or(EnvelopeError::UnexpectedEof)?
+            .map_err(EnvelopeError::InvalidItemHeader)?;
+        let header: EnvelopeItemHeader =
+            sonic_rs::from_str(raw.as_raw_str()).map_err(EnvelopeError::InvalidItemHeader)?;
 
-        let header: EnvelopeItemHeader = match stream.next() {
-            None => return Err(EnvelopeError::UnexpectedEof),
-            Some(Err(error)) => return Err(EnvelopeError::InvalidItemHeader(error)),
-            Some(Ok(header)) => header,
-        };
-
-        // Each header is terminated by a UNIX newline.
-        let header_end = stream.byte_offset();
+        // The raw header excludes leading JSON whitespace.
+        let header_start = slice
+            .iter()
+            .position(|byte| !matches!(byte, b' ' | b'\t' | b'\r' | b'\n'))
+            .ok_or(EnvelopeError::UnexpectedEof)?;
+        let header_end = header_start + raw.as_raw_str().len();
         Self::require_termination(slice, header_end)?;
 
         // The last header does not require a trailing newline, so `payload_start` may point
@@ -800,15 +807,15 @@ impl Envelope {
         let payload = slice.get(payload_start..payload_end).unwrap();
 
         let item = match header.r#type {
-            EnvelopeItemType::Event => serde_json::from_slice(payload).map(EnvelopeItem::Event),
+            EnvelopeItemType::Event => sonic_rs::from_slice(payload).map(EnvelopeItem::Event),
             EnvelopeItemType::Transaction => {
-                serde_json::from_slice(payload).map(EnvelopeItem::Transaction)
+                sonic_rs::from_slice(payload).map(EnvelopeItem::Transaction)
             }
             EnvelopeItemType::SessionUpdate => {
-                serde_json::from_slice(payload).map(EnvelopeItem::SessionUpdate)
+                sonic_rs::from_slice(payload).map(EnvelopeItem::SessionUpdate)
             }
             EnvelopeItemType::SessionAggregates => {
-                serde_json::from_slice(payload).map(EnvelopeItem::SessionAggregates)
+                sonic_rs::from_slice(payload).map(EnvelopeItem::SessionAggregates)
             }
             EnvelopeItemType::Attachment => Ok(EnvelopeItem::Attachment(Attachment {
                 buffer: payload.to_owned(),
@@ -817,17 +824,17 @@ impl Envelope {
                 ty: header.attachment_type,
             })),
             EnvelopeItemType::MonitorCheckIn => {
-                serde_json::from_slice(payload).map(EnvelopeItem::MonitorCheckIn)
+                sonic_rs::from_slice(payload).map(EnvelopeItem::MonitorCheckIn)
             }
             EnvelopeItemType::ClientReport => {
-                serde_json::from_slice(payload).map(EnvelopeItem::ClientReport)
+                sonic_rs::from_slice(payload).map(EnvelopeItem::ClientReport)
             }
             EnvelopeItemType::LogsContainer => {
-                serde_json::from_slice::<ItemsSerdeWrapper<_>>(payload)
+                sonic_rs::from_slice::<ItemsSerdeWrapper<_>>(payload)
                     .map(|x| EnvelopeItem::ItemContainer(ItemContainer::Logs(x.items.into())))
             }
             EnvelopeItemType::MetricsContainer => {
-                serde_json::from_slice::<ItemsSerdeWrapper<_>>(payload)
+                sonic_rs::from_slice::<ItemsSerdeWrapper<_>>(payload)
                     .map(|x| EnvelopeItem::ItemContainer(ItemContainer::Metrics(x.items.into())))
             }
         }
@@ -906,7 +913,7 @@ mod test {
     use std::time::{Duration, SystemTime};
 
     use protocol::Map;
-    use serde_json::Value;
+    use sonic_rs::Value;
     use time::format_description::well_known::Rfc3339;
     use time::OffsetDateTime;
     use uuid::Uuid;
@@ -1340,6 +1347,27 @@ some content
     }
 
     #[test]
+    fn roundtrips_binary_attachment_with_an_escaped_header() {
+        let attachment = Attachment {
+            buffer: vec![0xff, b'\n', 0x80],
+            filename: "a\"b.bin".into(),
+            content_type: None,
+            ty: Default::default(),
+        };
+        let mut envelope = Envelope::new();
+        envelope.add_item(attachment);
+        let mut wire = Vec::new();
+        envelope.to_writer(&mut wire).unwrap();
+
+        let recovered = Envelope::from_slice(&wire).unwrap();
+        let Some(EnvelopeItem::Attachment(attachment)) = recovered.items().next() else {
+            panic!("expected an attachment");
+        };
+        assert_eq!(attachment.filename, "a\"b.bin");
+        assert_eq!(attachment.buffer, [0xff, b'\n', 0x80]);
+    }
+
+    #[test]
     fn test_metric_container_header() {
         let metrics: EnvelopeItem = vec![Metric {
             r#type: protocol::MetricType::Counter,
@@ -1357,13 +1385,13 @@ some content
         envelope.add_item(metrics);
 
         let expected = [
-            serde_json::json!({}),
-            serde_json::json!({
+            sonic_rs::json!({}),
+            sonic_rs::json!({
                 "type": "trace_metric",
                 "item_count": 1,
                 "content_type": "application/vnd.sentry.items.trace-metric+json"
             }),
-            serde_json::json!({
+            sonic_rs::json!({
                 "items": [{
                     "type": "counter",
                     "name": "api.requests",
@@ -1377,7 +1405,7 @@ some content
         let serialized = to_str(envelope);
         let actual = serialized
             .lines()
-            .map(|line| serde_json::from_str::<Value>(line).expect("envelope has invalid JSON"));
+            .map(|line| sonic_rs::from_str::<Value>(line).expect("envelope has invalid JSON"));
 
         assert!(actual.eq(expected.into_iter()));
     }
@@ -1621,7 +1649,7 @@ some content
         attributes.insert("k4".to_owned(), false.into());
         attributes.insert(
             "k5".to_owned(),
-            serde_json::json!({
+            sonic_rs::json!({
                 "nested": {
                     "array": [1.0, 2, -12, "7 bytes", false]
                 }

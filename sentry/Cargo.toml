@@ -55,7 +55,6 @@ logs = ["sentry-core/logs", "sentry-tracing?/logs", "sentry-log?/logs"]
 metrics = ["sentry-core/metrics"]
 # Deprecated no-op feature, to be removed in the next breaking release
 # (https://github.com/getsentry/sentry-rust/issues/1387).
-serde_json = []
 # transports
 transport = ["reqwest", "native-tls"]
 reqwest = ["dep:reqwest", "httpdate", "tokio"]
@@ -84,7 +83,7 @@ sentry-slog = { workspace = true, optional = true }
 sentry-tower = { workspace = true, optional = true }
 sentry-tracing = { workspace = true, optional = true }
 sentry-opentelemetry = { workspace = true, optional = true }
-reqwest = { workspace = true, features = ["blocking", "json"], optional = true }
+reqwest = { workspace = true, features = ["blocking"], optional = true }
 curl = { workspace = true, optional = true }
 httpdate = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["rt"], optional = true }

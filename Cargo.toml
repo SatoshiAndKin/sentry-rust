@@ -43,7 +43,7 @@ backtrace = "0.3.44"
 bitflags = "2.9.4"
 bytes = "1.11.1"
 cfg_aliases = "0.2.1"
-criterion = "0.5"
+criterion = { git = "https://github.com/SatoshiAndKin/criterion.rs.git", rev = "b5b12c86f29915d07bf9961b69372abc2d446bb5" }
 curl = "0.4.25"
 debugid = "0.8.0"
 embedded-svc = "0.28.1"
@@ -90,7 +90,7 @@ sentry-tower = { version = "0.49.6", path = "sentry-tower", default-features = f
 sentry-tracing = { version = "0.49.6", path = "sentry-tracing", default-features = false }
 sentry-types = { version = "0.49.6", path = "sentry-types", default-features = false, features = ["protocol"] }
 serde = "1.0.117"
-serde_json = "1.0.48"
+sonic-rs = "0.5.12"
 slog = "2.5.2"
 thiserror = "2.0.12"
 time = "0.3.47"
@@ -106,3 +106,7 @@ uname = "0.1.1"
 ureq = { version = "3.0.11", default-features = false }
 url = "2.2.2"
 uuid = "1.0.0"
+
+[patch.crates-io]
+# Keep the Actix integration on a shared Actix type source with Sonic JSON.
+actix-web = { git = "https://github.com/SatoshiAndKin/actix-web.git", branch = "main" }

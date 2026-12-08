@@ -1,5 +1,6 @@
 //! Relay-compatible content size calculations for client report byte outcomes.
 
+use sonic_rs::{JsonContainerTrait as _, JsonType, JsonValueTrait as _};
 use std::collections::BTreeMap;
 
 use crate::protocol::v7::{Log, LogAttribute, Metric, Value};
@@ -66,17 +67,27 @@ fn log_attribute_byte_size(attribute: &LogAttribute) -> u64 {
 ///
 /// [Relay's EAP value size rules]: https://github.com/getsentry/relay/blob/master/relay-event-normalization/src/eap/size.rs
 fn value_byte_size(value: &Value) -> u64 {
-    match value {
-        Value::Null => 0,
-        Value::Bool(_) => 1,
-        Value::Number(_) => 8,
-        Value::String(value) => usize_to_u64(value.len()),
-        Value::Array(values) => values.iter().fold(0u64, |size, value| {
-            size.saturating_add(value_byte_size(value))
-        }),
-        Value::Object(values) => values.iter().fold(0u64, |size, (key, value)| {
-            size.saturating_add(usize_to_u64(key.len()))
-                .saturating_add(value_byte_size(value))
-        }),
+    match value.get_type() {
+        JsonType::Null => 0,
+        JsonType::Boolean => 1,
+        JsonType::Number => 8,
+        JsonType::String => usize_to_u64(value.as_str().expect("string value").len()),
+        JsonType::Array => value
+            .as_array()
+            .expect("array value")
+            .iter()
+            .fold(0u64, |size, value| {
+                size.saturating_add(value_byte_size(value))
+            }),
+        JsonType::Object => {
+            value
+                .as_object()
+                .expect("object value")
+                .iter()
+                .fold(0u64, |size, (key, value)| {
+                    size.saturating_add(usize_to_u64(key.len()))
+                        .saturating_add(value_byte_size(value))
+                })
+        }
     }
 }
