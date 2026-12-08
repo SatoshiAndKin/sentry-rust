@@ -43,7 +43,7 @@ backtrace = "0.3.44"
 bitflags = "2.9.4"
 bytes = "1.11.1"
 cfg_aliases = "0.2.1"
-criterion = "0.5"
+criterion = { git = "https://github.com/SatoshiAndKin/criterion.rs.git", rev = "b5b12c86f29915d07bf9961b69372abc2d446bb5" }
 curl = "0.4.25"
 debugid = "0.8.0"
 embedded-svc = "0.28.1"
