@@ -2281,6 +2281,12 @@ impl From<String> for LogAttribute {
     }
 }
 
+impl<T: Into<Value>> From<Vec<T>> for LogAttribute {
+    fn from(values: Vec<T>) -> Self {
+        Self(values.into_iter().map(Into::into).collect())
+    }
+}
+
 impl From<f64> for LogAttribute {
     fn from(value: f64) -> Self {
         Self(Value::new_f64(value).unwrap_or_default())
