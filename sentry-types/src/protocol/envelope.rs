@@ -913,7 +913,7 @@ mod test {
     use std::time::{Duration, SystemTime};
 
     use protocol::Map;
-    use serde_json::Value;
+    use sonic_rs::Value;
     use time::format_description::well_known::Rfc3339;
     use time::OffsetDateTime;
     use uuid::Uuid;
@@ -1385,13 +1385,13 @@ some content
         envelope.add_item(metrics);
 
         let expected = [
-            serde_json::json!({}),
-            serde_json::json!({
+            sonic_rs::json!({}),
+            sonic_rs::json!({
                 "type": "trace_metric",
                 "item_count": 1,
                 "content_type": "application/vnd.sentry.items.trace-metric+json"
             }),
-            serde_json::json!({
+            sonic_rs::json!({
                 "items": [{
                     "type": "counter",
                     "name": "api.requests",
@@ -1405,7 +1405,7 @@ some content
         let serialized = to_str(envelope);
         let actual = serialized
             .lines()
-            .map(|line| serde_json::from_str::<Value>(line).expect("envelope has invalid JSON"));
+            .map(|line| sonic_rs::from_str::<Value>(line).expect("envelope has invalid JSON"));
 
         assert!(actual.eq(expected.into_iter()));
     }

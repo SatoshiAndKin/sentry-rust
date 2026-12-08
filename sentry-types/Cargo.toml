@@ -35,5 +35,4 @@ url = { workspace = true, features = ["serde"] }
 uuid = { workspace = true, features = ["serde"] }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 rstest = { workspace = true }

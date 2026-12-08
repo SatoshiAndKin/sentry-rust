@@ -65,11 +65,11 @@ mod test {
         assert_eq!(ProjectId::new("42").to_string(), "42");
 
         assert_eq!(
-            serde_json::to_string(&ProjectId::new("42")).unwrap(),
+            sonic_rs::to_string(&ProjectId::new("42")).unwrap(),
             "\"42\""
         );
         assert_eq!(
-            serde_json::from_str::<ProjectId>("\"42\"").unwrap(),
+            sonic_rs::from_str::<ProjectId>("\"42\"").unwrap(),
             ProjectId::new("42")
         );
     }

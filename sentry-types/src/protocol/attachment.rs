@@ -123,14 +123,14 @@ impl fmt::Debug for Attachment {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::{self, json};
+    use sonic_rs::{self, json};
 
     #[test]
     fn test_attachment_type_deserialize() {
-        let result: AttachmentType = serde_json::from_str(r#""event.minidump""#).unwrap();
+        let result: AttachmentType = sonic_rs::from_str(r#""event.minidump""#).unwrap();
         assert_eq!(result, AttachmentType::Minidump);
 
-        let result: AttachmentType = serde_json::from_str(r#""my.custom.type""#).unwrap();
+        let result: AttachmentType = sonic_rs::from_str(r#""my.custom.type""#).unwrap();
         assert_eq!(result, AttachmentType::Custom("my.custom.type".to_string()));
     }
 
@@ -147,7 +147,7 @@ mod tests {
         attachment.to_writer(&mut buf).unwrap();
 
         let mut parts = buf.splitn(2, |&b| b == b'\n');
-        let header: serde_json::Value = serde_json::from_slice(parts.next().unwrap()).unwrap();
+        let header: sonic_rs::Value = sonic_rs::from_slice(parts.next().unwrap()).unwrap();
         let payload = parts.next().unwrap();
 
         assert_eq!(
