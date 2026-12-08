@@ -37,7 +37,7 @@ uuid = []
 [dependencies]
 rand = { workspace = true, optional = true }
 sentry-types = { workspace = true }
-serde_json = { workspace = true }
+sonic-rs = { workspace = true }
 url = { workspace = true }
 
 [dev-dependencies]

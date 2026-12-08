@@ -23,7 +23,7 @@ path = "examples/app.rs"
 sentry-core = { workspace = true, features = ["client"] }
 minidumper-child = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
+sonic-rs = { workspace = true }
 
 [dev-dependencies]
 sentry = { workspace = true, features = ["test", "ureq"] }

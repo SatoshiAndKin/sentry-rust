@@ -40,7 +40,21 @@ pub mod client_report {
 
 /// An arbitrary (JSON) value.
 pub mod value {
-    pub use serde_json::value::{from_value, to_value, Index, Map, Number, Value};
+    pub use sonic_rs::{
+        Index, JsonContainerTrait, JsonNumberTrait, JsonType, JsonValueMutTrait, JsonValueTrait,
+        Number, Value,
+    };
+    pub use std::collections::BTreeMap as Map;
+
+    /// Deserialize a JSON value into a typed value.
+    pub fn from_value<T: serde::de::DeserializeOwned>(value: Value) -> sonic_rs::Result<T> {
+        sonic_rs::from_value(&value)
+    }
+
+    /// Serialize a typed value to a JSON value.
+    pub fn to_value<T: serde::Serialize>(value: T) -> sonic_rs::Result<Value> {
+        sonic_rs::to_value(&value)
+    }
 }
 
 /// The internally used arbitrary data map type.
@@ -55,6 +69,7 @@ pub mod debugid {
 
 /// An arbitrary (JSON) value.
 pub use self::value::Value;
+use sonic_rs::{JsonNumberTrait as _, JsonValueMutTrait as _, JsonValueTrait as _};
 
 /// The internally used map type.
 pub use self::map::Map;
@@ -1562,22 +1577,19 @@ impl<'de> de::Visitor<'de> for ContextsVisitor {
         let mut map: Map<String, Context> = Map::new();
 
         while let Some((key, mut value)) = access.next_entry::<String, Value>()? {
-            let typed_value = value
+            let ctx = value
                 .as_object_mut()
-                .map(|ctx| {
-                    if !ctx.contains_key("type") {
-                        let type_key = if INFERABLE_CONTEXTS.contains(&key.as_str()) {
-                            key.clone().into()
-                        } else {
-                            Value::String("unknown".into())
-                        };
-                        ctx.insert(String::from("type"), type_key);
-                    }
-                    ctx.to_owned()
-                })
                 .ok_or_else(|| de::Error::custom("expected valid `context` object"))?;
+            if !ctx.contains_key(&"type") {
+                let name = if INFERABLE_CONTEXTS.contains(&key.as_str()) {
+                    key.as_str()
+                } else {
+                    "unknown"
+                };
+                ctx.insert("type", Value::from(name));
+            }
 
-            match serde_json::from_value(serde_json::to_value(typed_value).unwrap()) {
+            match sonic_rs::from_value(&value) {
                 Ok(context) => {
                     map.insert(key, context);
                 }
@@ -2231,12 +2243,53 @@ impl TryFrom<u8> for LogSeverityNumber {
 #[derive(Clone, Debug, PartialEq)]
 pub struct LogAttribute(pub Value);
 
-impl<T> From<T> for LogAttribute
-where
-    Value: From<T>,
-{
-    fn from(value: T) -> Self {
-        Self(Value::from(value))
+macro_rules! impl_log_attribute_from {
+    ($($ty:ty),+ $(,)?) => {
+        $(
+            impl From<$ty> for LogAttribute {
+                fn from(value: $ty) -> Self {
+                    Self(Value::from(value))
+                }
+            }
+        )+
+    };
+}
+
+impl_log_attribute_from!(
+    Value,
+    &str,
+    &String,
+    std::borrow::Cow<'_, str>,
+    sonic_rs::FastStr,
+    sonic_rs::Number,
+    bool,
+    u8,
+    u16,
+    u32,
+    u64,
+    usize,
+    i8,
+    i16,
+    i32,
+    i64,
+    isize,
+);
+
+impl From<String> for LogAttribute {
+    fn from(value: String) -> Self {
+        Self(Value::from(sonic_rs::FastStr::from(value)))
+    }
+}
+
+impl From<f64> for LogAttribute {
+    fn from(value: f64) -> Self {
+        Self(Value::new_f64(value).unwrap_or_default())
+    }
+}
+
+impl From<f32> for LogAttribute {
+    fn from(value: f32) -> Self {
+        Self::from(f64::from(value))
     }
 }
 
@@ -2248,12 +2301,13 @@ impl Serialize for LogAttribute {
         use serde::ser::SerializeStruct;
         let mut state = serializer.serialize_struct("LogAttribute", 2)?;
 
-        match &self.0 {
-            Value::String(s) => {
-                state.serialize_field("value", s.as_str())?;
+        match self.0.get_type() {
+            sonic_rs::JsonType::String => {
+                state.serialize_field("value", &self.0.as_str())?;
                 state.serialize_field("type", "string")?;
             }
-            Value::Number(n) => {
+            sonic_rs::JsonType::Number => {
+                let n = self.0.as_number().expect("number value");
                 if let Some(i) = n.as_i64() {
                     state.serialize_field("value", &i)?;
                     state.serialize_field("type", "integer")?;
@@ -2270,8 +2324,8 @@ impl Serialize for LogAttribute {
                     state.serialize_field("type", "string")?;
                 }
             }
-            Value::Bool(b) => {
-                state.serialize_field("value", &b)?;
+            sonic_rs::JsonType::Boolean => {
+                state.serialize_field("value", &self.0.as_bool())?;
                 state.serialize_field("type", "boolean")?;
             }
             // For any other type (Null, Array, Object), convert to string with JSON representation
@@ -2306,7 +2360,7 @@ impl<'de> Deserialize<'de> for LogAttribute {
             where
                 V: MapAccess<'de>,
             {
-                let mut value: Option<serde_json::Value> = None;
+                let mut value: Option<Value> = None;
                 let mut type_str: Option<String> = None;
 
                 while let Some(key) = map.next_key::<String>()? {
@@ -2325,7 +2379,7 @@ impl<'de> Deserialize<'de> for LogAttribute {
                         }
                         _ => {
                             // Ignore unknown fields
-                            let _: serde_json::Value = map.next_value()?;
+                            let _: Value = map.next_value()?;
                         }
                     }
                 }
@@ -2335,7 +2389,7 @@ impl<'de> Deserialize<'de> for LogAttribute {
 
                 match type_str.as_str() {
                     "string" => {
-                        if !value.is_string() {
+                        if !value.is_str() {
                             return Err(de::Error::custom(
                                 "type is 'string' but value is not a string",
                             ));

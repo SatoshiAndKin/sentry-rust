@@ -34,7 +34,6 @@ bitflags = { workspace = true }
 [dev-dependencies]
 log = { workspace = true }
 sentry = { workspace = true, features = ["test", "tracing"] }
-serde_json = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["fmt", "registry"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }

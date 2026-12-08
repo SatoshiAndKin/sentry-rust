@@ -261,7 +261,7 @@ impl MinidumpIntegration {
     /// reporter process, the DSN was unset, or the spawn failed.
     fn send(&self, update: &ScopeUpdate) {
         if let Some(handle) = self.handle.get() {
-            if let Ok(buffer) = serde_json::to_vec(update) {
+            if let Ok(buffer) = sonic_rs::to_vec(update) {
                 handle.send_message(0, buffer).ok();
             }
         }
@@ -323,7 +323,7 @@ impl MinidumpIntegration {
         });
 
         child = child.on_message(|_kind, buffer| {
-            if let Ok(update) = serde_json::from_slice::<ScopeUpdate>(&buffer) {
+            if let Ok(update) = sonic_rs::from_slice::<ScopeUpdate>(&buffer) {
                 let hub = Hub::current();
                 match update {
                     ScopeUpdate::AddBreadcrumb(b) => hub.add_breadcrumb(b),
@@ -416,7 +416,7 @@ fn run_crash_reporter(
     // Mark Rust events so it is obvious when they come from the crash
     // reporter rather than the app.
     hub.configure_scope(|scope| {
-        scope.set_extra("event.process", Value::String("crash-reporter".to_string()));
+        scope.set_extra("event.process", Value::from("crash-reporter"));
     });
 
     match child.spawn() {

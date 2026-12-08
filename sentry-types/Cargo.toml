@@ -28,7 +28,7 @@ debugid = { workspace = true, features = ["serde"] }
 hex = { workspace = true }
 rand = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
+sonic-rs = { workspace = true }
 thiserror = { workspace = true }
 time = { workspace = true, features = ["formatting", "parsing"] }
 url = { workspace = true, features = ["serde"] }

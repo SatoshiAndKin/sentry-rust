@@ -107,7 +107,7 @@ impl Hub {
 /// May be inspected by the user in the `traces_sampler` callback, if set.
 ///
 /// Represents arbitrary JSON data, the top level of which must be a map.
-pub type CustomTransactionContext = serde_json::Map<String, serde_json::Value>;
+pub type CustomTransactionContext = BTreeMap<String, protocol::Value>;
 
 /// Information from an incoming trace.
 ///
@@ -360,8 +360,8 @@ impl TransactionContext {
     pub fn custom_insert(
         &mut self,
         key: String,
-        value: serde_json::Value,
-    ) -> Option<serde_json::Value> {
+        value: protocol::Value,
+    ) -> Option<protocol::Value> {
         // Get the custom context
         let mut custom = None;
         std::mem::swap(&mut self.custom, &mut custom);
@@ -450,7 +450,7 @@ impl TransactionContextBuilder {
 
     /// Adds a custom key and value to the transaction context.
     #[must_use]
-    pub fn with_custom(mut self, key: String, value: serde_json::Value) -> Self {
+    pub fn with_custom(mut self, key: String, value: protocol::Value) -> Self {
         self.ctx.custom_insert(key, value);
         self
     }
@@ -1207,31 +1207,32 @@ impl Span {
         let mut span = self.span.lock().unwrap();
         // Extract values from the request to be used as data in the span.
         if let Some(method) = request.method {
-            span.data.insert("method".into(), method.into());
+            span.data.insert("method".into(), method.as_str().into());
         }
         if let Some(url) = request.url {
-            span.data.insert("url".into(), url.to_string().into());
+            span.data.insert("url".into(), url.as_str().into());
         }
         if let Some(data) = request.data {
-            if let Ok(data) = serde_json::from_str::<serde_json::Value>(&data) {
+            if let Ok(data) = sonic_rs::from_str::<protocol::Value>(&data) {
                 span.data.insert("data".into(), data);
             } else {
-                span.data.insert("data".into(), data.into());
+                span.data.insert("data".into(), data.as_str().into());
             }
         }
         if let Some(query_string) = request.query_string {
-            span.data.insert("query_string".into(), query_string.into());
+            span.data
+                .insert("query_string".into(), query_string.as_str().into());
         }
         if let Some(cookies) = request.cookies {
-            span.data.insert("cookies".into(), cookies.into());
+            span.data.insert("cookies".into(), cookies.as_str().into());
         }
         if !request.headers.is_empty() {
-            if let Ok(headers) = serde_json::to_value(request.headers) {
+            if let Ok(headers) = sonic_rs::to_value(&request.headers) {
                 span.data.insert("headers".into(), headers);
             }
         }
         if !request.env.is_empty() {
-            if let Ok(env) = serde_json::to_value(request.env) {
+            if let Ok(env) = sonic_rs::to_value(&request.env) {
                 span.data.insert("env".into(), env);
             }
         }
@@ -1415,6 +1416,8 @@ impl Iterator for TraceHeadersIter {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "client")]
+    use sonic_rs::JsonValueTrait as _;
     use std::sync::Arc;
 
     use super::*;
@@ -1567,7 +1570,7 @@ mod tests {
         let ctx = TransactionContext::new("must-name", "noop");
         assert_eq!(transaction_sample_rate(&strategy, &ctx), Some(1.0));
         let mut ctx = TransactionContext::new("noop", "noop");
-        ctx.custom_insert("rate".to_owned(), serde_json::json!(0.7));
+        ctx.custom_insert("rate".to_owned(), sonic_rs::json!(0.7));
         assert_eq!(transaction_sample_rate(&strategy, &ctx), Some(0.7));
     }
 }

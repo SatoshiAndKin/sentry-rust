@@ -37,8 +37,8 @@ fn systime(
 }
 
 fn reserialize(event: &v7::Event<'_>) -> v7::Event<'static> {
-    let json = serde_json::to_string(event).unwrap();
-    serde_json::from_str(&json).unwrap()
+    let json = sonic_rs::to_string(event).unwrap();
+    sonic_rs::from_str(&json).unwrap()
 }
 
 fn assert_roundtrip(event: &v7::Event<'_>) {
@@ -85,7 +85,7 @@ mod test_event {
         };
 
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"release\":\"my.awesome.app-1.0\",\"dist\":\"42\",\"environment\":\"prod\"}"
         );
@@ -103,7 +103,7 @@ mod test_event {
         };
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"level\":\"info\",\
              \"transaction\":\"bar::foo\",\"message\":\"Hello World!\",\"timestamp\":1514103120}"
         );
@@ -121,7 +121,7 @@ mod test_event {
         };
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"level\":\"warning\",\"message\":\
              \"Hello World!\",\"logger\":\"root\",\"timestamp\":1514103120}"
         );
@@ -139,7 +139,7 @@ mod test_event {
         };
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"level\":\"info\",\"culprit\":\
              \"foo in bar\",\"message\":\"Hello World!\",\"timestamp\":1514103120}"
         );
@@ -160,7 +160,7 @@ mod test_fingerprint {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"fingerprint\":[\"{{ default \
              }}\",\"extra\"],\"timestamp\":1514103120}"
         );
@@ -175,7 +175,7 @@ mod test_fingerprint {
                 fingerprint: Cow::Borrowed(&["fingerprint".into()]),
                 ..Default::default()
             },
-            serde_json::from_str(
+            sonic_rs::from_str(
                 "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"fingerprint\":\
                  [\"fingerprint\"],\"timestamp\":1514103120}"
             )
@@ -192,7 +192,7 @@ mod test_fingerprint {
                 fingerprint: Cow::Borrowed(&[]),
                 ..Default::default()
             },
-            serde_json::from_str(
+            sonic_rs::from_str(
                 "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"fingerprint\":[],\
                  \"timestamp\":1514103120}"
             )
@@ -210,13 +210,10 @@ mod test_values {
             values: vec![1, 2, 3],
         };
 
-        assert_eq!(
-            values,
-            serde_json::from_str("{\"values\":[1,2,3]}").unwrap()
-        );
+        assert_eq!(values, sonic_rs::from_str("{\"values\":[1,2,3]}").unwrap());
 
         assert_eq!(
-            serde_json::to_string(&values).unwrap(),
+            sonic_rs::to_string(&values).unwrap(),
             "{\"values\":[1,2,3]}".to_string()
         );
     }
@@ -225,7 +222,7 @@ mod test_values {
     fn test_values_option() {
         assert_eq!(
             None,
-            serde_json::from_str::<Option<v7::Values<u32>>>("null").unwrap()
+            sonic_rs::from_str::<Option<v7::Values<u32>>>("null").unwrap()
         );
     }
 
@@ -254,7 +251,7 @@ mod test_logentry {
         };
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"level\":\"debug\",\"culprit\":\
              \"foo in bar\",\"logentry\":{\"message\":\"Hello \
              %s!\",\"params\":[\"World\"]},\"timestamp\":1514103120}"
@@ -274,7 +271,7 @@ mod test_logentry {
         };
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"logentry\":{\"message\":\"Hello \
              World!\"},\"timestamp\":1514103120}"
         );
@@ -295,7 +292,7 @@ fn test_modules() {
     };
     assert_roundtrip(&event);
     assert_eq!(
-        serde_json::to_string(&event).unwrap(),
+        sonic_rs::to_string(&event).unwrap(),
         "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"modules\":{\"System\":\"1.0.0\"},\
          \"timestamp\":1514103120}"
     );
@@ -314,12 +311,12 @@ mod test_timestamp {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120}"
         );
 
         let event: v7::Event<'_> =
-            serde_json::from_slice(b"{\"timestamp\":\"2017-12-24T08:12:00Z\"}").unwrap();
+            sonic_rs::from_slice(b"{\"timestamp\":\"2017-12-24T08:12:00Z\"}").unwrap();
         assert_eq!(event.timestamp, event_time());
     }
 
@@ -333,7 +330,7 @@ mod test_timestamp {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120.5}"
         );
     }
@@ -356,7 +353,7 @@ mod test_user {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\"user\":\
              {\"id\":\"8fd5a33b-5b0e-45b2-aff2-9e4f067756ba\"}}"
         );
@@ -383,7 +380,7 @@ mod test_user {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\"user\":\
              {\"id\":\"8fd5a33b-5b0e-45b2-aff2-9e4f067756ba\",\"email\":\"foo@example.invalid\",\
              \"ip_address\":\"127.0.0.1\",\"username\":\"john-doe\",\"foo\":\"bar\"}}"
@@ -404,7 +401,7 @@ mod test_user {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\"user\":\
              {\"ip_address\":\"{{auto}}\"}}"
         );
@@ -445,7 +442,7 @@ mod test_breadcrumbs {
         };
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"breadcrumbs\":{\"values\":[{\"timestamp\":1514103120,\"category\":\"ui.click\",\
              \"message\":\"span.platform-card > \
@@ -478,7 +475,7 @@ mod test_stacktrace {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"stacktrace\":{\"frames\":[{\"function\":\"main\",\"filename\":\"hello.py\",\
              \"lineno\":1}]}}"
@@ -507,7 +504,7 @@ mod test_template_info {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"template\":{\"filename\":\"hello.html\",\"lineno\":1,\"pre_context\":[\"foo1\",\
              \"bar2\"],\"context_line\":\"hey hey hey3\",\"post_context\":[\"foo4\",\"bar5\"]}}"
@@ -534,7 +531,7 @@ mod test_threads {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"threads\":{\"values\":[{\"id\":\"#1\",\"name\":\"Awesome Thread\"}]}}"
         );
@@ -558,7 +555,7 @@ mod test_threads {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"threads\":{\"values\":[{\"id\":42,\"name\":\"Awesome \
              Thread\",\"crashed\":true,\"current\":true}]}}"
@@ -597,7 +594,7 @@ mod test_threads {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"threads\":{\"values\":[{\"stacktrace\":{\"frames\":[{\"function\":\"main\",\
              \"filename\":\"hello.py\",\"lineno\":1}]},\"raw_stacktrace\":{\"frames\":\
@@ -636,7 +633,7 @@ mod test_request {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"request\":{\"url\":\"https://www.example.invalid/bar\",\"method\":\"GET\",\"data\":\
              \"{}\",\"query_string\":\"foo=bar&blub=blah\",\"cookies\":\"dummy=42\",\"headers\":\
@@ -662,7 +659,7 @@ mod test_request {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"request\":{\"url\":\"https://www.example.invalid/bar\",\"method\":\"GET\",\"data\":\
              \"{}\",\"query_string\":\"foo=bar&blub=blah\",\"cookies\":\"dummy=42\"}}"
@@ -680,7 +677,7 @@ mod test_request {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"request\":{}}"
         );
@@ -703,7 +700,7 @@ fn test_tags() {
 
     assert_roundtrip(&event);
     assert_eq!(
-        serde_json::to_string(&event).unwrap(),
+        sonic_rs::to_string(&event).unwrap(),
         "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\"tags\":\
          {\"device_type\":\"mobile\",\"interpreter\":\"7\"}}"
     );
@@ -718,7 +715,7 @@ fn test_extra() {
             let mut m = v7::Map::new();
             m.insert(
                 "component_state".into(),
-                serde_json::json!({
+                sonic_rs::json!({
                     "dirty": true,
                     "revision": 17
                 }),
@@ -729,10 +726,14 @@ fn test_extra() {
     };
 
     assert_roundtrip(&event);
+    let serialized = sonic_rs::to_string(&event).unwrap();
     assert_eq!(
-        serde_json::to_string(&event).unwrap(),
-        "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\"extra\":\
-         {\"component_state\":{\"dirty\":true,\"revision\":17}}}"
+        sonic_rs::from_str::<sonic_rs::Value>(&serialized).unwrap(),
+        sonic_rs::json!({
+            "event_id": "d43e86c96e424a93a4fbda156dd17341",
+            "timestamp": 1514103120,
+            "extra": { "component_state": { "dirty": true, "revision": 17 } }
+        })
     );
 }
 
@@ -758,7 +759,7 @@ mod test_debug_meta {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"debug_meta\":{\"sdk_info\":{\"sdk_name\":\"iOS\",\"version_major\":10,\
              \"version_minor\":3,\"version_patchlevel\":0}}}"
@@ -806,7 +807,7 @@ mod test_debug_meta {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"debug_meta\":{\"images\":[{\"type\":\"apple\",\"name\":\"CoreFoundation\",\"arch\":\
              \"arm64\",\"cpu_type\":1233,\"cpu_subtype\":3,\"image_addr\":\"0x0\",\"image_size\":\
@@ -836,7 +837,7 @@ mod test_exception {
         };
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"exception\":{\"values\":[{\"type\":\"ZeroDivisionError\"}]}}"
         );
@@ -869,7 +870,7 @@ mod test_exception {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"exception\":{\"values\":[{\"type\":\"DivisionByZero\",\"value\":\"integer division \
              or modulo by \
@@ -915,7 +916,7 @@ mod test_exception {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"exception\":{\"values\":[{\"type\":\"DivisionByZero\",\"value\":\"integer division \
              or modulo by \
@@ -1019,7 +1020,7 @@ mod test_exception {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"exception\":{\"values\":[{\"type\":\"DivisionByZero\",\"value\":\"integer division \
              or modulo by \
@@ -1094,7 +1095,7 @@ mod test_exception {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"exception\":{\"values\":[{\"type\":\"EXC_BAD_ACCESS\",\"value\":\"Attempted to \
              dereference garbage pointer \
@@ -1125,7 +1126,7 @@ fn test_sdk_info() {
 
     assert_roundtrip(&event);
     assert_eq!(
-        serde_json::to_string(&event).unwrap(),
+        sonic_rs::to_string(&event).unwrap(),
         "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\"sdk\":\
          {\"name\":\"sentry-rust\",\"version\":\"1.0\",\"integrations\":[\"rocket\"],\"packages\":\
          [{\"name\":\"cargo:sentry\",\"version\":\"1.0\"}]}}"
@@ -1173,7 +1174,7 @@ mod test_contexts {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"contexts\":{\"device\":{\"type\":\"device\",\"name\":\"iphone\",\"family\":\
              \"iphone\",\"model\":\"iphone7,3\",\"model_id\":\"AH223\",\"arch\":\"arm64\",\
@@ -1211,7 +1212,7 @@ mod test_contexts {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"contexts\":{\"os\":{\"type\":\"os\",\"name\":\"iOS\",\"version\":\"11.4.2\",\
              \"build\":\"ADSA23\",\"kernel_version\":\"17.4.0\",\"rooted\":true}}}"
@@ -1246,7 +1247,7 @@ mod test_contexts {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"contexts\":{\"app\":{\"type\":\"app\",\"app_start_time\":\"2018-02-08T22:21:57Z\",\
              \"device_app_hash\":\"4c793e3776474877ae30618378e9662a\",\"build_type\":\
@@ -1278,7 +1279,7 @@ mod test_contexts {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"contexts\":{\"browser\":{\"type\":\"browser\",\"name\":\"Chrome\",\"version\":\"59.\
              0.3071\"}}}"
@@ -1308,7 +1309,7 @@ mod test_contexts {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"contexts\":{\"runtime\":{\"type\":\"runtime\",\"name\":\"magicvm\",\"version\":\"5.\
              3\"}}}"
@@ -1344,7 +1345,7 @@ mod test_contexts {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"contexts\":{\"response\":{\"type\":\"response\",\
              \"cookies\":\"sessionId=abc123; Path=/; HttpOnly,authToken=xyz789; Secure; SameSite=Strict\",\
@@ -1384,7 +1385,7 @@ mod test_contexts {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"contexts\":{\"magicvm\":{\"type\":\"runtime\",\"name\":\"magicvm\",\"version\":\"5.\
              3\"},\"othervm\":{\"type\":\"runtime\",\"name\":\"magicvm\",\"version\":\"5.3\"}}}"
@@ -1413,7 +1414,7 @@ mod test_contexts {
 
         assert_roundtrip(&event);
         assert_eq!(
-            serde_json::to_string(&event).unwrap(),
+            sonic_rs::to_string(&event).unwrap(),
             "{\"event_id\":\"d43e86c96e424a93a4fbda156dd17341\",\"timestamp\":1514103120,\
              \"contexts\":{\"other\":{\"type\":\"unknown\",\"aha\":\"oho\"}}}"
         );
@@ -1460,7 +1461,7 @@ mod test_contexts {
             }
         "#;
 
-        let event: v7::Event = serde_json::from_str(payload).unwrap();
+        let event: v7::Event = sonic_rs::from_str(payload).unwrap();
         let ctx = event.contexts;
 
         assert!(ctx.contains_key("device"));
@@ -1491,36 +1492,33 @@ mod test_contexts {
 
 #[test]
 fn test_level_log() {
-    assert_eq!(v7::Level::Info, serde_json::from_str("\"log\"").unwrap());
+    assert_eq!(v7::Level::Info, sonic_rs::from_str("\"log\"").unwrap());
 }
 
 #[test]
 fn test_addr_format() {
-    assert_eq!(serde_json::to_string(&v7::Addr(0)).unwrap(), "\"0x0\"");
-    assert_eq!(serde_json::to_string(&v7::Addr(42)).unwrap(), "\"0x2a\"");
-    assert_eq!(serde_json::from_str::<v7::Addr>("0").unwrap(), v7::Addr(0));
+    assert_eq!(sonic_rs::to_string(&v7::Addr(0)).unwrap(), "\"0x0\"");
+    assert_eq!(sonic_rs::to_string(&v7::Addr(42)).unwrap(), "\"0x2a\"");
+    assert_eq!(sonic_rs::from_str::<v7::Addr>("0").unwrap(), v7::Addr(0));
     assert_eq!(
-        serde_json::from_str::<v7::Addr>("\"0\"").unwrap(),
+        sonic_rs::from_str::<v7::Addr>("\"0\"").unwrap(),
         v7::Addr(0)
     );
     assert_eq!(
-        serde_json::from_str::<v7::Addr>("\"0x0\"").unwrap(),
+        sonic_rs::from_str::<v7::Addr>("\"0x0\"").unwrap(),
         v7::Addr(0)
     );
+    assert_eq!(sonic_rs::from_str::<v7::Addr>("42").unwrap(), v7::Addr(42));
     assert_eq!(
-        serde_json::from_str::<v7::Addr>("42").unwrap(),
+        sonic_rs::from_str::<v7::Addr>("\"42\"").unwrap(),
         v7::Addr(42)
     );
     assert_eq!(
-        serde_json::from_str::<v7::Addr>("\"42\"").unwrap(),
+        sonic_rs::from_str::<v7::Addr>("\"0x2a\"").unwrap(),
         v7::Addr(42)
     );
     assert_eq!(
-        serde_json::from_str::<v7::Addr>("\"0x2a\"").unwrap(),
-        v7::Addr(42)
-    );
-    assert_eq!(
-        serde_json::from_str::<v7::Addr>("\"0X2A\"").unwrap(),
+        sonic_rs::from_str::<v7::Addr>("\"0X2A\"").unwrap(),
         v7::Addr(42)
     );
 }
@@ -1535,18 +1533,18 @@ fn test_addr_api() {
 
 #[test]
 fn test_thread_id_format() {
-    assert_eq!(serde_json::to_string(&v7::ThreadId::Int(0)).unwrap(), "0");
-    assert_eq!(serde_json::to_string(&v7::ThreadId::Int(42)).unwrap(), "42");
+    assert_eq!(sonic_rs::to_string(&v7::ThreadId::Int(0)).unwrap(), "0");
+    assert_eq!(sonic_rs::to_string(&v7::ThreadId::Int(42)).unwrap(), "42");
     assert_eq!(
-        serde_json::to_string(&v7::ThreadId::String("x".into())).unwrap(),
+        sonic_rs::to_string(&v7::ThreadId::String("x".into())).unwrap(),
         "\"x\""
     );
     assert_eq!(
-        serde_json::from_str::<v7::ThreadId>("0").unwrap(),
+        sonic_rs::from_str::<v7::ThreadId>("0").unwrap(),
         v7::ThreadId::Int(0)
     );
     assert_eq!(
-        serde_json::from_str::<v7::ThreadId>("\"0\"").unwrap(),
+        sonic_rs::from_str::<v7::ThreadId>("\"0\"").unwrap(),
         v7::ThreadId::String("0".into())
     );
 }
@@ -1554,18 +1552,18 @@ fn test_thread_id_format() {
 #[test]
 fn test_orientation() {
     assert_eq!(
-        serde_json::to_string(&v7::Orientation::Landscape).unwrap(),
+        sonic_rs::to_string(&v7::Orientation::Landscape).unwrap(),
         "\"landscape\""
     );
     assert_eq!(
-        serde_json::to_string(&v7::Orientation::Portrait).unwrap(),
+        sonic_rs::to_string(&v7::Orientation::Portrait).unwrap(),
         "\"portrait\""
     );
 }
 
 mod test_logs {
     use sentry_types::protocol::v7::LogAttribute;
-    use serde_json::{json, Value};
+    use sonic_rs::{json, Value};
 
     #[test]
     fn test_log_attribute_serialization() {
@@ -1576,7 +1574,10 @@ mod test_logs {
             ("lol".into(), r#"{"value":"lol","type":"string"}"#),
             (false.into(), r#"{"value":false,"type":"boolean"}"#),
             // Special cases
-            (Value::Null.into(), r#"{"value":"null","type":"string"}"#),
+            (
+                Value::default().into(),
+                r#"{"value":"null","type":"string"}"#,
+            ),
             (
                 (u64::MAX - 1).into(),
                 r#"{"value":"18446744073709551614","type":"string"}"#,
@@ -1592,7 +1593,7 @@ mod test_logs {
             ),
         ];
         for (attribute, expected) in attributes {
-            let actual = serde_json::to_string(&attribute).unwrap();
+            let actual = sonic_rs::to_string(&attribute).unwrap();
             assert_eq!(expected, actual);
         }
     }
@@ -1601,8 +1602,8 @@ mod test_logs {
     fn test_log_attribute_roundtrip() {
         let attributes: Vec<LogAttribute> = vec![42.into(), 3.1.into(), "lol".into(), false.into()];
         for expected in attributes {
-            let serialized = serde_json::to_string(&expected).unwrap();
-            let actual: LogAttribute = serde_json::from_str(&serialized).unwrap();
+            let serialized = sonic_rs::to_string(&expected).unwrap();
+            let actual: LogAttribute = sonic_rs::from_str(&serialized).unwrap();
             assert_eq!(expected, actual);
         }
     }

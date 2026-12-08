@@ -32,6 +32,6 @@
     "Preserve the Sonic JSON changes and run the affected tests before updating downstream pins."
   ],
   "baseBranchPatterns": [
-    "release/0.49.6"
+    "master"
   ]
 }
