@@ -99,7 +99,7 @@ impl Attachment {
             content_type,
         };
 
-        serde_json::to_writer(&mut *writer, &header)?;
+        sonic_rs::to_writer(sonic_rs::writer::BufferedWriter::new(&mut *writer), &header)?;
         writeln!(writer)?;
 
         writer.write_all(&self.buffer)?;

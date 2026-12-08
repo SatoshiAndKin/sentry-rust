@@ -24,12 +24,13 @@ macro_rules! impl_into {
 }
 impl Serializer for MapSerializer<'_> {
     fn emit_arguments(&mut self, key: Key, val: &fmt::Arguments) -> slog::Result {
-        self.0.insert(key.into(), val.to_string().into());
+        self.0.insert(key.into(), val.to_string().as_str().into());
         Ok(())
     }
 
     fn emit_serde(&mut self, key: Key, val: &dyn slog::SerdeValue) -> slog::Result {
-        let value = serde_json::to_value(val.as_serde()).map_err(|_e| slog::Error::Other)?;
+        let value = sentry_core::protocol::value::to_value(val.as_serde())
+            .map_err(|_e| slog::Error::Other)?;
         self.0.insert(key.into(), value);
         Ok(())
     }
@@ -43,10 +44,17 @@ impl Serializer for MapSerializer<'_> {
     impl_into! { i16   => emit_i16   }
     impl_into! { u32   => emit_u32   }
     impl_into! { i32   => emit_i32   }
-    impl_into! { f32   => emit_f32   }
     impl_into! { u64   => emit_u64   }
     impl_into! { i64   => emit_i64   }
-    impl_into! { f64   => emit_f64   }
+    fn emit_f64(&mut self, key: Key, value: f64) -> slog::Result {
+        self.0
+            .insert(key.into(), Value::new_f64(value).unwrap_or_default());
+        Ok(())
+    }
+
+    fn emit_f32(&mut self, key: Key, value: f32) -> slog::Result {
+        self.emit_f64(key, f64::from(value))
+    }
     impl_into! { &str  => emit_str   }
 }
 
@@ -160,14 +168,13 @@ mod test {
         assert_eq!(map.get("test"), Some(&true.into()));
         assert_eq!(
             map.get("something"),
-            Some(&Value::Object(
-                vec![
-                    ("msg".to_string(), Value::from("message!")),
-                    ("count".to_string(), Value::from(42))
-                ]
-                .into_iter()
-                .collect()
-            ))
+            Some(
+                &sentry_core::protocol::value::to_value(Map::from([
+                    ("msg", Value::from("message!")),
+                    ("count", Value::from(42)),
+                ]))
+                .unwrap()
+            )
         )
     }
 }

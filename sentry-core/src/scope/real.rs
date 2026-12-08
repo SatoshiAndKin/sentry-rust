@@ -376,7 +376,7 @@ impl Scope {
                 };
                 log.attributes.insert(
                     "parent_span_id".to_owned(),
-                    LogAttribute(span_id.to_string().into()),
+                    LogAttribute::from(span_id.to_string()),
                 );
             }
         }
@@ -385,23 +385,21 @@ impl Scope {
             if !log.attributes.contains_key("user.id") {
                 if let Some(id) = user.id.as_ref() {
                     log.attributes
-                        .insert("user.id".to_owned(), LogAttribute(id.to_owned().into()));
+                        .insert("user.id".to_owned(), LogAttribute::from(id));
                 }
             }
 
             if !log.attributes.contains_key("user.name") {
                 if let Some(name) = user.username.as_ref() {
                     log.attributes
-                        .insert("user.name".to_owned(), LogAttribute(name.to_owned().into()));
+                        .insert("user.name".to_owned(), LogAttribute::from(name));
                 }
             }
 
             if !log.attributes.contains_key("user.email") {
                 if let Some(email) = user.email.as_ref() {
-                    log.attributes.insert(
-                        "user.email".to_owned(),
-                        LogAttribute(email.to_owned().into()),
-                    );
+                    log.attributes
+                        .insert("user.email".to_owned(), LogAttribute::from(email));
                 }
             }
         }
