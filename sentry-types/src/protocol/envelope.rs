@@ -771,7 +771,9 @@ impl Envelope {
             .iter()
             .position(|byte| !matches!(byte, b' ' | b'\t' | b'\r' | b'\n'))
             .ok_or(EnvelopeError::UnexpectedEof)?;
-        let header_end = header_start + raw.as_raw_str().len();
+        let header_end = header_start
+            .checked_add(raw.as_raw_str().len())
+            .ok_or(EnvelopeError::UnexpectedEof)?;
         Self::require_termination(slice, header_end)?;
 
         // The last header does not require a trailing newline, so `payload_start` may point
