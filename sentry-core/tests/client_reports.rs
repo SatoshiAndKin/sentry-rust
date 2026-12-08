@@ -28,7 +28,7 @@ fn client_with_options(transport: Arc<TestTransport>, options: ClientOptions) ->
     )
 }
 
-fn assert_client_report(envelope: &Envelope, expected: serde_json::Value) {
+fn assert_client_report(envelope: &Envelope, expected: sonic_rs::Value) {
     let client_report = envelope
         .items()
         .find_map(|item| match item {
@@ -37,7 +37,7 @@ fn assert_client_report(envelope: &Envelope, expected: serde_json::Value) {
         })
         .expect("envelope should contain a client report");
 
-    let value = serde_json::to_value(client_report).unwrap();
+    let value = sonic_rs::to_value(client_report).unwrap();
     assert_eq!(value["discarded_events"], expected);
 }
 
@@ -55,7 +55,7 @@ where
     assert_eq!(envelopes.len(), 1);
     assert_client_report(
         &envelopes[0],
-        serde_json::json!([{ "category": "error", "reason": reason, "quantity": 1 }]),
+        sonic_rs::json!([{ "category": "error", "reason": reason, "quantity": 1 }]),
     );
 }
 
@@ -135,7 +135,7 @@ fn client_report_records_unsampled_transaction_and_spans() {
     assert_eq!(envelopes.len(), 1);
     assert_client_report(
         &envelopes[0],
-        serde_json::json!([
+        sonic_rs::json!([
             { "category": "transaction", "reason": "sample_rate", "quantity": 1 },
             { "category": "span", "reason": "sample_rate", "quantity": 3 },
         ]),
@@ -225,6 +225,6 @@ fn client_report_records_transaction_span_cap_drop() {
     assert_eq!(envelopes.len(), 1);
     assert_client_report(
         &envelopes[0],
-        serde_json::json!([{ "category": "span", "reason": "buffer_overflow", "quantity": 1 }]),
+        sonic_rs::json!([{ "category": "span", "reason": "buffer_overflow", "quantity": 1 }]),
     );
 }

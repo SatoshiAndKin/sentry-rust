@@ -79,17 +79,17 @@ mod str_tests {
 
     #[test]
     fn test_serialize_string() {
-        assert_eq!("\"test\"", serde_json::to_string(&Test).unwrap());
+        assert_eq!("\"test\"", sonic_rs::to_string(&Test).unwrap());
     }
 
     #[test]
     fn test_deserialize() {
-        assert!(serde_json::from_str::<Test>("\"test\"").is_ok());
+        assert!(sonic_rs::from_str::<Test>("\"test\"").is_ok());
     }
 
     #[test]
     fn test_deserialize_owned() {
-        assert!(serde_json::from_reader::<_, Test>(Cursor::new("\"test\"")).is_ok());
+        assert!(sonic_rs::from_reader::<_, Test>(Cursor::new("\"test\"")).is_ok());
     }
 }
 
@@ -195,8 +195,8 @@ mod hex_tests {
 
     #[test]
     fn test_hex_serialize() {
-        assert_eq!("\"0x0\"", serde_json::to_string(&Hex(0)).unwrap());
-        assert_eq!("\"0x2a\"", serde_json::to_string(&Hex(42)).unwrap());
+        assert_eq!("\"0x0\"", sonic_rs::to_string(&Hex(0)).unwrap());
+        assert_eq!("\"0x2a\"", sonic_rs::to_string(&Hex(42)).unwrap());
     }
 
     #[test]
@@ -209,38 +209,37 @@ mod hex_tests {
 
     #[test]
     fn test_hex_deserialize() {
-        assert_eq!(Hex(0), serde_json::from_str("\"0\"").unwrap());
-        assert_eq!(Hex(42), serde_json::from_str("\"42\"").unwrap());
-        assert_eq!(Hex(42), serde_json::from_str("\"0x2a\"").unwrap());
-        assert_eq!(Hex(42), serde_json::from_str("\"0X2A\"").unwrap());
+        assert_eq!(Hex(0), sonic_rs::from_str("\"0\"").unwrap());
+        assert_eq!(Hex(42), sonic_rs::from_str("\"42\"").unwrap());
+        assert_eq!(Hex(42), sonic_rs::from_str("\"0x2a\"").unwrap());
+        assert_eq!(Hex(42), sonic_rs::from_str("\"0X2A\"").unwrap());
     }
 
     #[test]
     fn test_hex_deserialize_owned() {
+        assert_eq!(Hex(0), sonic_rs::from_reader(Cursor::new("\"0\"")).unwrap());
         assert_eq!(
-            Hex(0),
-            serde_json::from_reader(Cursor::new("\"0\"")).unwrap()
+            Hex(42),
+            sonic_rs::from_reader(Cursor::new("\"42\"")).unwrap()
         );
         assert_eq!(
             Hex(42),
-            serde_json::from_reader(Cursor::new("\"42\"")).unwrap()
+            sonic_rs::from_reader(Cursor::new("\"0x2a\"")).unwrap()
         );
         assert_eq!(
             Hex(42),
-            serde_json::from_reader(Cursor::new("\"0x2a\"")).unwrap()
-        );
-        assert_eq!(
-            Hex(42),
-            serde_json::from_reader(Cursor::new("\"0X2A\"")).unwrap()
+            sonic_rs::from_reader(Cursor::new("\"0X2A\"")).unwrap()
         );
     }
 
     #[test]
     fn test_invalid() {
-        let result = serde_json::from_str::<Hex>("true").unwrap_err();
+        let result = sonic_rs::from_str::<Hex>("true").unwrap_err();
         assert_eq!(
-            "invalid type: boolean `true`, expected a number or hex string at line 1 column 4",
-            result.to_string()
+            result.to_string().lines().next(),
+            Some(
+                "invalid type: boolean `true`, expected a number or hex string at line 1 column 4"
+            )
         );
     }
 }

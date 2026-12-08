@@ -41,7 +41,6 @@ sonic-rs = { workspace = true }
 url = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 # Because we re-export all the public API in `sentry`, we actually run all the
 # doctests using the `sentry` crate. This also takes care of the doctest
 # limitation documented in https://github.com/rust-lang/rust/issues/45599.

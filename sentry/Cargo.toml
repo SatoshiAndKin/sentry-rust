@@ -55,7 +55,6 @@ logs = ["sentry-core/logs", "sentry-tracing?/logs", "sentry-log?/logs"]
 metrics = ["sentry-core/metrics"]
 # Deprecated no-op feature, to be removed in the next breaking release
 # (https://github.com/getsentry/sentry-rust/issues/1387).
-serde_json = []
 # transports
 transport = ["reqwest", "native-tls"]
 reqwest = ["dep:reqwest", "httpdate", "tokio"]
