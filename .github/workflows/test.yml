@@ -9,7 +9,7 @@ env:
 jobs:
   test:
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         os: [ubuntu-26.04, macos-26, windows-2025]
 
