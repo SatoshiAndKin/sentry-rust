@@ -4,6 +4,7 @@
 
 ### Fixes
 
+- Update serde_json to 1.0.157 and replace yanked Serde and pin-project-lite releases. ([#14](https://github.com/SatoshiAndKin/sentry-rust/pull/14))
 - Restore vector log attributes in the Sonic SDK and check envelope header offsets. ([#10](https://github.com/SatoshiAndKin/sentry-rust/pull/10))
 
 ## 0.49.6
