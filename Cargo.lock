@@ -123,7 +123,7 @@ dependencies = [
 [[package]]
 name = "actix-web"
 version = "4.21.0"
-source = "git+https://github.com/SatoshiAndKin/actix-web.git?branch=main#6c20e7b26456bae6aeebe11ad60ac8701639f100"
+source = "git+https://github.com/SatoshiAndKin/actix-web.git?branch=main#45a865df82282cfc605d9c7745a4908640612ddc"
 dependencies = [
  "actix-codec",
  "actix-http",
